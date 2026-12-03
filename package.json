@@ -1,0 +1,45 @@
+{
+  "name": "dsh-pwa-fix",
+  "version": "0.1.0",
+  "description": "PWA install fix for DeepSeek Harness: a manifest start URL that survives Chrome's tokenless launcher cold start without weakening the session cookie.",
+  "license": "MIT",
+  "author": "Huan Nghiem",
+  "type": "module",
+  "homepage": "https://github.com/nightshadecf/dsh-pwa-fix#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nightshadecf/dsh-pwa-fix.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nightshadecf/dsh-pwa-fix/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "pwa",
+    "manifest",
+    "chrome"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=24.9"
+  }
+}
