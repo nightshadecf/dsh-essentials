@@ -79,6 +79,14 @@ still answers `401` without one.
 - Upstream may eventually change the Web manifest or authentication path. This plugin deliberately
   touches only the two exact routes above, so unrelated DSH changes do not affect it.
 
+## Development
+
+The package has no dependencies. Run the route and manifest tests with:
+
+```sh
+npm test
+```
+
 ## Uninstall
 
 ```sh
