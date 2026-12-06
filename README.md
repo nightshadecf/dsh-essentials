@@ -1,100 +1,163 @@
-# dsh-pwa-fix
+# dsh-essentials
 
-Make an installed DeepSeek Harness web app authenticate after Chrome launches it from the launcher.
+Two small Web-profile essentials for DeepSeek Harness:
 
-## The problem
+1. **PWA launcher auth** — an installed Web app opens through a public
+   same-origin bootstrap so Chromium sends the existing Strict session cookie.
+2. **Google Sans Flex text font** — serves a locally installed font and makes it
+   the Web UI's text family, with a real variable-weight range.
 
-`dsh web` prints a URL with a one-process `?token=`. Chrome installs a PWA from the manifest's
-`start_url`, not from the tab the install started on, so the installed app always opens the bare
-origin — no token. That is intentional on DSH's side: tokens rotate with every `dsh web` process.
+Nothing here changes DSH authentication, tokens, cookies, or the profile's
+session data.
 
-The durable credential is the signed `HttpOnly; SameSite=Strict` cookie minted by that token URL.
-On a launcher cold start, Chromium gives the first navigation an opaque initiator and withholds
-`SameSite=Strict` cookies; Chromium keeps that behavior on purpose (crbug 40061152). DSH then returns
-its normal 401 text and the installed app never reaches the UI. Reinstalling alone replays the same
-broken launch. See the DSH discussion [Android WebAPK cold launch withholds SameSite=Strict session
-cookie](https://github.com/deepseek-ai/deepseek-harness/discussions/5362).
+## PWA launcher auth
 
-## How this plugin fixes it
+`dsh web` prints a URL with a one-process `?token=`. Chrome installs a PWA from
+the manifest's `start_url`, not from the tab the install started on, so the
+installed app always opens the bare origin — no token. The durable credential is
+the signed `HttpOnly; SameSite=Strict` cookie minted by that token URL. On a
+launcher cold start Chromium withholds Strict cookies from the opaque-initiator
+navigation, and the app gets DSH's normal 401 text.
 
-It serves two things from the Host and changes nothing about authentication:
+The Host side serves:
 
 | Path | Response |
 | --- | --- |
 | `/manifest.webmanifest` | The installed frontend's manifest with `id` and `scope` set to `./` and `start_url` set to `./launch.html`. Name, icons, and colours are preserved. |
 | `/launch.html` | A public page that runs `location.replace(new URL('./', location.href).href)`. |
 
-A cold launch now opens `/launch.html`, which needs no cookie. Its redirect is a same-site top-level
-navigation initiated by a same-origin document, so Chromium sends the existing `SameSite=Strict`
-cookie and the root renders. The cookie stays `HttpOnly`, authority-bound, HMAC-signed, and Strict;
-`/` still answers 401 without a valid cookie. The bootstrap carries no token and reads no query
+The redirect is a same-site top-level navigation initiated by a same-origin
+document, so Chromium sends the existing Strict cookie. The cookie stays
+`HttpOnly`, authority-bound, HMAC-signed, and Strict; `/` still answers 401
+without a valid cookie. The bootstrap carries no token and reads no query
 string.
 
-`start_url`, `scope`, and `id` stay relative to the manifest URL, so a reverse proxy that serves the
-GUI under a path prefix keeps the same app identity and resolves the bootstrap inside that prefix.
+`start_url`, `scope`, and `id` stay relative to the manifest URL, so a reverse
+proxy that serves the GUI under a path prefix keeps the same app identity and
+resolves the bootstrap inside that prefix.
+
+## Google Sans Flex text font
+
+The Host serves the font at:
+
+```
+GET /fonts/GoogleSansFlex.ttf
+```
+
+and the client module injects:
+
+- `@font-face { font-family: 'Google Sans Flex'; font-weight: 1 1000; ... }`
+- the DSH text tokens (`--dsh-font-family-text` and
+  `--dsh-font-family-text-default`), which feed
+  `font-family: Inter, var(--dsw-font-family)` in the Web UI;
+- a forced `body` family, because otherwise a client machine with Inter
+  installed would still pick Inter from the first CSS slot.
+
+### The font file is not bundled
+
+Google Sans Flex is **Google's proprietary font**, so this repository does not
+redistribute it. The Host reads a file that already exists on your machine, in
+this order:
+
+1. `$DSH_ESSENTIALS_FONT` — exact path, and exclusive when set (a typo makes the
+   route disappear rather than serving an unrelated file);
+2. `/usr/share/fonts/GoogleSansFlex/GoogleSansFlex.ttf`
+3. `/usr/share/fonts/TTF/GoogleSansFlex.ttf`
+4. `~/.local/share/fonts/GoogleSansFlex.ttf`
+5. `~/.fonts/GoogleSansFlex.ttf`
+
+On a fontconfig system, installing it normally is enough:
+
+```sh
+mkdir -p ~/.local/share/fonts
+cp GoogleSansFlex.ttf ~/.local/share/fonts/
+fc-cache -f
+```
+
+The route is registered when the plugin activates, so restart `dsh web` after
+adding the font. If the font is missing the client's `@font-face` request 404s
+and the UI keeps its normal fallback stack — no breakage.
+
+Fonts with a variable `wght` axis work best; a static TTF also loads, but gets
+a single weight.
 
 ## Install
 
 Requires DeepSeek Harness with the `web` profile.
 
 ```sh
-dsh plugin --profile web add "github:nightshadecf/dsh-pwa-fix"
+dsh plugin --profile web add "github:nightshadecf/dsh-essentials"
 ```
 
-Pin a commit or tag for a reproducible install:
+Pin a commit or tag for reproducibility:
 
 ```sh
-dsh plugin --profile web add "github:nightshadecf/dsh-pwa-fix#<commit-or-tag>"
+dsh plugin --profile web add "github:nightshadecf/dsh-essentials#<commit-or-tag>"
 ```
 
-Then:
+Then restart `dsh web` and refresh the tab. For the PWA part specifically:
 
-1. Restart `dsh web`.
-2. In the same Chrome profile that will host the app, open the `?token=` URL printed at startup once.
-   This is what mints the browser-session cookie; if that profile already has a valid cookie, skip it.
-3. Remove the old installed app and install it again from the authenticated tab. Chrome caches an
-   installed app's `start_url`, so a fresh install is required once after this plugin takes effect.
-
-The manifest now points at `/launch.html`; later launches authenticate through the cookie.
+1. In the same Chrome profile that will host the app, open the `?token=` URL
+   printed at startup once (this mints the browser-session cookie).
+2. Remove the old installed app and install it again from the authenticated tab.
+   Chrome caches an installed app's `start_url`, so a fresh install is required
+   once after this plugin takes effect.
 
 ## Verify
 
 ```sh
 curl -s http://127.0.0.1:3080/manifest.webmanifest | jq '{id, start_url, scope, display}'
 curl -sI http://127.0.0.1:3080/launch.html
+curl -sI http://127.0.0.1:3080/fonts/GoogleSansFlex.ttf
 ```
 
-Expected: `start_url` is `./launch.html`, and `/launch.html` answers `200` without a cookie while `/`
-still answers `401` without one.
+Expected: `start_url` is `./launch.html`; `/launch.html` answers 200; the font
+path answers 200 with `content-type: font/ttf`. In DevTools → Elements, the
+`body` computed `font-family` starts with `Google Sans Flex`.
+
+## Migrating from `dsh-pwa-fix`
+
+The repository was renamed. GitHub redirects the old URL, but the package and
+plugin name changed, so reinstall with the new spec:
+
+```sh
+dsh plugin --profile web remove dsh-pwa-fix
+dsh plugin --profile web add "github:nightshadecf/dsh-essentials"
+```
 
 ## Limitations
 
-- The plugin only covers the `web` profile's Host. It does not change DSH authentication, tokens, or
-  cookies.
-- An installed app keeps its old `start_url` until it is installed again; the plugin cannot migrate
-  an existing install.
-- The upstream manifest is read at activation from the running CLI's installation. When that probe
-  is unavailable (for example a packaged Desktop runtime), a built-in manifest matching the shipped
-  Web app is served instead.
-- Upstream may eventually change the Web manifest or authentication path. This plugin deliberately
-  touches only the two exact routes above, so unrelated DSH changes do not affect it.
+- Web profile Host only; no changes to DSH authentication, tokens, or cookies.
+- An installed PWA keeps its old `start_url` until reinstalled.
+- The upstream manifest is read at activation from the running CLI's
+  installation; if that probe is unavailable, a built-in manifest is served.
+- The font route lives at the origin root (`/fonts/...`). A reverse proxy that
+  serves the GUI under a path prefix needs a matching prefix/proxy rule.
+- Upstream may change its Web manifest, auth path, or theme tokens; the plugin
+  only touches the routes above and the two font tokens.
 
 ## Development
 
-The package has no dependencies. Run the route and manifest tests with:
+No runtime dependencies. Run the route/font tests with:
 
 ```sh
 npm test
 ```
 
+The client module is a plain `__ModuleLoader__` bundle; no React or CDN is
+required. After changing `client.js`, rebuild the web artifacts or run the
+client dev watcher so the browser picks it up.
+
 ## Uninstall
 
 ```sh
-dsh plugin --profile web remove dsh-pwa-fix
+dsh plugin --profile web remove dsh-essentials
 ```
 
-Restart `dsh web`; remove and reinstall the Chrome app to point it back at the upstream `start_url`.
+Restart `dsh web`; remove and reinstall the Chrome app to point it back at the
+upstream `start_url`.
 
 ## License
 
-MIT
+MIT for the plugin code. Google Sans Flex is not included and remains subject
+to Google's terms; do not redistribute the font.

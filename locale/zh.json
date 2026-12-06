@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "PWA 安装修复",
-    "description": "让安装为应用的 DeepSeek Harness Web 在启动器冷启动后仍能通过鉴权。清单的 start_url 改为同源的公开引导页，Chromium 因此会发送现有的 HttpOnly 会话 Cookie，且无需放宽 SameSite。"
+    "title": "DSH 必备增强",
+    "description": "为 DeepSeek Harness Web UI 修复 PWA 冷启动，并接入 Google Sans Flex 文本字体。字体从本机读取，不随插件分发。"
   }
 }

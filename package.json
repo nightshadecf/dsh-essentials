@@ -1,17 +1,17 @@
 {
-  "name": "dsh-pwa-fix",
-  "version": "0.1.0",
-  "description": "PWA install fix for DeepSeek Harness: a manifest start URL that survives Chrome's tokenless launcher cold start without weakening the session cookie.",
+  "name": "dsh-essentials",
+  "version": "0.2.0",
+  "description": "DSH Web essentials: a token-safe PWA launcher plus a Google Sans Flex text-font hook for the Web UI.",
   "license": "MIT",
   "author": "Huan Nghiem",
   "type": "module",
-  "homepage": "https://github.com/nightshadecf/dsh-pwa-fix#readme",
+  "homepage": "https://github.com/nightshadecf/dsh-essentials#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nightshadecf/dsh-pwa-fix.git"
+    "url": "git+https://github.com/nightshadecf/dsh-essentials.git"
   },
   "bugs": {
-    "url": "https://github.com/nightshadecf/dsh-pwa-fix/issues"
+    "url": "https://github.com/nightshadecf/dsh-essentials/issues"
   },
   "keywords": [
     "dsh",
@@ -19,15 +19,19 @@
     "deepseek-harness",
     "pwa",
     "manifest",
-    "chrome"
+    "chrome",
+    "font",
+    "google-sans-flex"
   ],
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
     "index.js",
+    "client.js",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -40,6 +44,10 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
     }
   },
   "engines": {

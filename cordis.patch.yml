@@ -1,4 +1,4 @@
 # dsh bundle patch: inserts this plugin into a profile's layer stack.
 - insert:
-    - id: pwa-fix
-      name: dsh-pwa-fix
+    - id: essentials
+      name: dsh-essentials

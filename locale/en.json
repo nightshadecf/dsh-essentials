@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "PWA install fix",
-    "description": "Makes an installed DeepSeek Harness Web app authenticate after a launcher cold start. The manifest start URL becomes a public same-origin bootstrap page, so Chromium sends the existing HttpOnly session cookie without relaxing SameSite."
+    "title": "DSH essentials",
+    "description": "PWA cold-start authentication plus a Google Sans Flex text-font hook for the DeepSeek Harness Web UI. The font is read from the local machine and is not redistributed."
   }
 }

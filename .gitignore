@@ -1,3 +1,6 @@
 node_modules/
 *.tgz
 .DS_Store
+
+# Google Sans Flex is proprietary; serve it from the local machine.
+GoogleSansFlex.ttf

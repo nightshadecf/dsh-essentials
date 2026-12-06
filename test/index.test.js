@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test, { after } from 'node:test'
 
 import { apply, internals } from '../index.js'
 
+/** A path that definitely does not exist, so the Host registers no font route. */
+const NO_FONT = join(tmpdir(), 'dsh-essentials-no-such-font.ttf')
+
 /** Mount the plugin against a minimal Cordis-shaped context and collect routes. */
-function mount() {
+function mount(fontPath = NO_FONT) {
+  process.env[internals.FONT_ENV] = fontPath
   const routes = new Map()
   const ctx = {
     effect(run) {
@@ -35,6 +42,10 @@ function call(handler, method = 'GET') {
   })
   return state
 }
+
+after(() => {
+  delete process.env[internals.FONT_ENV]
+})
 
 test('registers exact manifest and launch routes', () => {
   const routes = mount()
@@ -75,6 +86,31 @@ test('launch page redirects same-origin and reads no token', () => {
   const html = response.body.toString('utf8')
   assert.match(html, /location\.replace\(new URL\('\.\/', location\.href\)\.href\)/)
   assert.doesNotMatch(html, /location\.search|URLSearchParams|document\.cookie/)
+})
+
+test('serves the local Google Sans Flex when configured', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'dsh-essentials-font-'))
+  const font = join(directory, 'GoogleSansFlex.ttf')
+  const bytes = Buffer.from([0x00, 0x01, 0x00, 0x00, 0xde, 0xad, 0xbe, 0xef])
+  writeFileSync(font, bytes)
+  try {
+    const routes = mount(font)
+    const route = routes.get(internals.FONT_PATH)
+    assert.ok(route, 'font route is registered')
+    assert.equal(route.kind, 'exact')
+
+    const response = call(route.handler)
+    assert.equal(response.status, 200)
+    assert.match(response.headers['content-type'], /^font\/ttf/)
+    assert.equal(response.headers['cache-control'], 'public, max-age=86400')
+    assert.equal(response.headers['content-length'], String(bytes.length))
+    assert.deepEqual(response.body, bytes)
+
+    assert.equal(call(route.handler, 'HEAD').body, undefined)
+    assert.equal(call(route.handler, 'POST').status, 405)
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
 
 test('buildManifest overrides entry points and keeps upstream metadata', () => {

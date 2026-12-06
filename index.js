@@ -1,32 +1,48 @@
 /**
- * dsh-pwa-fix — give the installed DeepSeek Harness Web app a launcher-safe
- * start URL.
+ * dsh-essentials — small Web-surface fixes for DeepSeek Harness.
  *
- * Chromium installs a PWA from the manifest's `start_url`, not from the page
- * the user installed it on, so a per-process `?token=` in the tab URL is never
- * part of the installed app. The launcher's cold-start navigation also carries
- * an opaque initiator, so the Harness browser-session cookie (HttpOnly;
- * SameSite=Strict) is withheld from that first root request and the app shows
- * the normal 401 text.
+ * 1. PWA launcher authentication. Chromium installs a PWA from the manifest's
+ *    `start_url`, not from the page the user installed it on, so a per-process
+ *    `?token=` in the tab URL is never part of the installed app. This plugin
+ *    serves a manifest whose `start_url` is a public bootstrap page, and that
+ *    page navigates back to the root from a same-origin document. The redirect
+ *    is a same-site top-level navigation, so Chromium sends the Strict cookie;
+ *    no cookie attribute, token, or auth route changes.
  *
- * This plugin keeps the authentication model untouched. It serves a manifest
- * whose `start_url` is a public bootstrap page, and that page navigates back to
- * the root from a same-origin document. The redirect is a same-site top-level
- * navigation, so Chromium sends the Strict cookie; no cookie attribute, token,
- * or auth route changes.
+ * 2. Google Sans Flex. The Web UI's text tokens are overridden by the bundled
+ *    client module, and this Host side serves the font at
+ *    `/fonts/GoogleSansFlex.ttf` when it can find one locally. The font is
+ *    deliberately not committed here: Google Sans Flex is Google's proprietary
+ *    font. Point DSH_ESSENTIALS_FONT at a file, or install it in a standard
+ *    font directory (see README).
  *
- * @module dsh-pwa-fix
+ * @module dsh-essentials
  */
 
-import { readFileSync, realpathSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 
 /** Manifest path served by the upstream frontend and intercepted here. */
 const MANIFEST_PATH = '/manifest.webmanifest'
 /** Public bootstrap page used as the installed app's start URL. */
 const LAUNCH_PATH = '/launch.html'
+/** Same-origin path the client @font-face points at. */
+const FONT_PATH = '/fonts/GoogleSansFlex.ttf'
 /** Upstream manifest read at activation to keep name, icons, and colours in sync. */
 const MANIFEST_SPEC = '@deepseek-ai/dsh-web-frontend/dist/manifest.webmanifest'
+
+/** Override this to serve a font from an arbitrary path. */
+export const FONT_ENV = 'DSH_ESSENTIALS_FONT'
+
+/** Places a locally installed Google Sans Flex is normally found. */
+export const FONT_CANDIDATES = [
+  '/usr/share/fonts/GoogleSansFlex/GoogleSansFlex.ttf',
+  '/usr/share/fonts/TTF/GoogleSansFlex.ttf',
+  join(homedir(), '.local/share/fonts/GoogleSansFlex.ttf'),
+  join(homedir(), '.fonts/GoogleSansFlex.ttf'),
+]
 
 /**
  * Used when the installed DSH does not expose the frontend package to this
@@ -141,12 +157,28 @@ function buildManifest(base = readManifest()) {
 }
 
 /**
+ * Locate a locally installed Google Sans Flex.
+ *
+ * `DSH_ESSENTIALS_FONT` takes precedence and is exclusive when set: a typo
+ * there should fail closed instead of silently serving a different file. With
+ * no override, the standard font directories are probed.
+ *
+ * @returns {string | undefined} absolute path to an existing font file
+ */
+export function findFontPath() {
+  const override = process.env[FONT_ENV]
+  if (override) return existsSync(override) ? override : undefined
+  return FONT_CANDIDATES.find((candidate) => existsSync(candidate))
+}
+
+/**
  * Build a small GET/HEAD responder for a fixed body.
  * @param {string} contentType response content type
  * @param {Buffer} body bytes returned for GET
+ * @param {string} [cacheControl] cache policy for the response
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => void} route handler
  */
-function httpHandler(contentType, body) {
+function httpHandler(contentType, body, cacheControl = 'no-cache') {
   return (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, {
@@ -158,7 +190,7 @@ function httpHandler(contentType, body) {
       return
     }
     res.writeHead(200, {
-      'cache-control': 'no-cache',
+      'cache-control': cacheControl,
       'content-length': String(body.byteLength),
       'content-type': contentType,
       'x-content-type-options': 'nosniff',
@@ -168,25 +200,27 @@ function httpHandler(contentType, body) {
 }
 
 /** Stable Cordis plugin name. */
-export const name = 'dsh-pwa-fix'
+export const name = 'dsh-essentials'
 
-/** WebServer owns both routes. */
+/** WebServer owns every route this plugin adds. */
 export const inject = ['webServer']
 
 /**
- * Mount the launcher-safe manifest and its public bootstrap page.
+ * Mount the launcher-safe manifest, its public bootstrap page, and — when a
+ * local font exists — the Google Sans Flex asset used by `client.js`.
  * @param {import('@deepseek-ai/cordis').Context} ctx Host context carrying `webServer`
  */
 export function apply(ctx) {
   const manifestBody = Buffer.from(`${JSON.stringify(buildManifest(), null, 2)}\n`, 'utf8')
   const launchBody = Buffer.from(LAUNCH_HTML, 'utf8')
+
   ctx.effect(
     () => ctx.webServer.register({
       kind: 'exact',
       path: MANIFEST_PATH,
       handler: httpHandler('application/manifest+json; charset=utf-8', manifestBody),
     }),
-    'dsh-pwa-fix: tokenless PWA start URL',
+    'dsh-essentials: tokenless PWA start URL',
   )
   ctx.effect(
     () => ctx.webServer.register({
@@ -194,16 +228,33 @@ export function apply(ctx) {
       path: LAUNCH_PATH,
       handler: httpHandler('text/html; charset=utf-8', launchBody),
     }),
-    'dsh-pwa-fix: public launch bootstrap',
+    'dsh-essentials: public launch bootstrap',
   )
+
+  const fontPath = findFontPath()
+  if (fontPath) {
+    const fontBody = readFileSync(fontPath)
+    ctx.effect(
+      () => ctx.webServer.register({
+        kind: 'exact',
+        path: FONT_PATH,
+        handler: httpHandler('font/ttf', fontBody, 'public, max-age=86400'),
+      }),
+      'dsh-essentials: Google Sans Flex asset',
+    )
+  }
 }
 
 /** Internals exposed for package tests; not part of the plugin contract. */
 export const internals = {
   FALLBACK_MANIFEST,
+  FONT_CANDIDATES,
+  FONT_ENV,
+  FONT_PATH,
   LAUNCH_HTML,
   LAUNCH_PATH,
   MANIFEST_PATH,
   buildManifest,
+  findFontPath,
   readManifest,
 }
