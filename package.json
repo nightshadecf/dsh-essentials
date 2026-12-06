@@ -1,6 +1,6 @@
 {
   "name": "dsh-essentials",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "DSH Web essentials: a token-safe PWA launcher plus a Google Sans Flex text-font hook for the Web UI.",
   "license": "MIT",
   "author": "Huan Nghiem",

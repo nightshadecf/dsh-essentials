@@ -1,11 +1,13 @@
 # dsh-essentials
 
-Two small Web-profile essentials for DeepSeek Harness:
+Three small Web-profile essentials for DeepSeek Harness:
 
 1. **PWA launcher auth** — an installed Web app opens through a public
    same-origin bootstrap so Chromium sends the existing Strict session cookie.
 2. **Google Sans Flex text font** — serves a locally installed font and makes it
    the Web UI's text family, with a real variable-weight range.
+3. **Focus reconnect** — when a frozen tab/PWA is brought back, a disconnected
+   gateway is reconnected immediately instead of waiting for the backoff timer.
 
 Nothing here changes DSH authentication, tokens, cookies, or the profile's
 session data.
@@ -79,6 +81,23 @@ weight.
 OFL notes: the font may be bundled, embedded, and redistributed with this
 software. The file itself remains under OFL 1.1, and any derivative must not use
 Google's reserved font names (see `fonts/TRADEMARKS.md`).
+
+## Focus reconnect
+
+Android and Chrome freeze a backgrounded tab or an installed PWA: the gateway
+socket dies and JS timers (including DSH's backoff timer) stop until the page is
+unfrozen. The client half listens for:
+
+- `window.focus`
+- `document.visibilitychange` (visible only)
+- `window.pageshow` (bfcache restore)
+- `window.online`
+
+After a 150 ms settle, it reads `ctx.connection.state`; if the state is
+`disconnected` it calls `ctx.connection.reconnect()`, which forces an immediate
+retry and corrects the common "tap the red pill after unlocking the tablet"
+case. It is a no-op while `connected` or `connecting`, so it never interrupts a
+running turn or duplicates DSH's own retry.
 
 ## Install
 
