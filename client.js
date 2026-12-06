@@ -73,7 +73,7 @@ function installVersionBadge(ctx) {
     Object.assign(badge.style, {
       position: 'fixed',
       zIndex: '2147483000',
-      font: '8px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      font: '9px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
       padding: '1px 3px',
       borderRadius: '4px',
       color: '#fff',
@@ -89,17 +89,27 @@ function installVersionBadge(ctx) {
 
     let frame
     const place = () => {
-      /* The sidebar renders the mark in `sidebar.brand.mark`; anchor the
-       * version to its bottom-right corner instead of guessing coordinates. */
-      const mark = document.querySelector('[data-slot="sidebar.brand.mark"]')
-      const rect = mark?.getBoundingClientRect()
-      if (rect === undefined || rect.width === 0 || rect.height === 0) {
-        badge.style.display = 'none'
-        return
+      /* The sidebar mark carries a hashed CSS-module class (`…_brandMark`),
+       * not a slot attribute; accept either, and pick the visible instance. */
+      let rect
+      for (const mark of document.querySelectorAll(
+        '[data-slot="sidebar.brand.mark"], [class*="brandMark"]',
+      )) {
+        const candidate = mark.getBoundingClientRect()
+        if (candidate.width > 0 && candidate.height > 0) {
+          rect = candidate
+          break
+        }
       }
       badge.style.display = 'block'
+      if (rect === undefined) {
+        /* Sidebar hidden or not mounted yet: keep the version visible. */
+        badge.style.left = '12px'
+        badge.style.top = '40px'
+        return
+      }
       badge.style.left = `${Math.round(rect.right - 2)}px`
-      badge.style.top = `${Math.round(rect.bottom - 8)}px`
+      badge.style.top = `${Math.round(rect.bottom - 9)}px`
     }
     const update = () => {
       cancelAnimationFrame(frame)

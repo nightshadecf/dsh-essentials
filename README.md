@@ -106,8 +106,8 @@ after that.
 ## Version badge
 
 A small, pointer-transparent label is anchored to the bottom-right of the
-`sidebar.brand.mark` Harness icon; it is hidden while the sidebar is closed and
-shows only the version. The text is embedded in the client bundle
+Harness icon (found via its hashed `brandMark` class); if the sidebar is hidden
+it falls back to the top-left, so the loaded version is always visible. The text is embedded in the client bundle
 (`BUNDLE_VERSION`, kept in sync with `package.json`), so it reflects the bundle
 the page actually loaded — if it is missing or old, the page is still on a
 cached boot graph.
