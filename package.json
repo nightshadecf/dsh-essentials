@@ -27,7 +27,8 @@
     ".": "./index.js",
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./fonts/GoogleSansFlex.ttf": "./fonts/GoogleSansFlex.ttf"
   },
   "files": [
     "index.js",
@@ -36,7 +37,10 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "fonts/GoogleSansFlex.ttf",
+    "fonts/OFL.txt",
+    "fonts/TRADEMARKS.md"
   ],
   "scripts": {
     "test": "node --test test/index.test.js"

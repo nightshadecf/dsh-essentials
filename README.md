@@ -53,33 +53,32 @@ and the client module injects:
 - a forced `body` family, because otherwise a client machine with Inter
   installed would still pick Inter from the first CSS slot.
 
-### The font file is not bundled
+### Font
 
-Google Sans Flex is **Google's proprietary font**, so this repository does not
-redistribute it. The Host reads a file that already exists on your machine, in
-this order:
+The official **Google Sans Flex** variable font is bundled at
+`fonts/GoogleSansFlex.ttf` and licensed under the **SIL Open Font License 1.1**
+(see `fonts/OFL.txt` and `fonts/TRADEMARKS.md`). It comes from the
+[google/fonts](https://github.com/google/fonts/tree/main/ofl/googlesansflex)
+release; no proprietary Product Sans is used.
+
+The Host resolves the font in this order:
 
 1. `$DSH_ESSENTIALS_FONT` — exact path, and exclusive when set (a typo makes the
    route disappear rather than serving an unrelated file);
-2. `/usr/share/fonts/GoogleSansFlex/GoogleSansFlex.ttf`
-3. `/usr/share/fonts/TTF/GoogleSansFlex.ttf`
-4. `~/.local/share/fonts/GoogleSansFlex.ttf`
-5. `~/.fonts/GoogleSansFlex.ttf`
+2. the bundled `fonts/GoogleSansFlex.ttf`;
+3. `/usr/share/fonts/GoogleSansFlex/GoogleSansFlex.ttf`
+4. `/usr/share/fonts/TTF/GoogleSansFlex.ttf`
+5. `~/.local/share/fonts/GoogleSansFlex.ttf`
+6. `~/.fonts/GoogleSansFlex.ttf`
 
-On a fontconfig system, installing it normally is enough:
+The route is registered when the plugin activates. With the bundled font no
+extra setup is required; restart `dsh web` after an upgrade that changes it.
+Variable `wght` axes work best; a static TTF also loads, but gets a single
+weight.
 
-```sh
-mkdir -p ~/.local/share/fonts
-cp GoogleSansFlex.ttf ~/.local/share/fonts/
-fc-cache -f
-```
-
-The route is registered when the plugin activates, so restart `dsh web` after
-adding the font. If the font is missing the client's `@font-face` request 404s
-and the UI keeps its normal fallback stack — no breakage.
-
-Fonts with a variable `wght` axis work best; a static TTF also loads, but gets
-a single weight.
+OFL notes: the font may be bundled, embedded, and redistributed with this
+software. The file itself remains under OFL 1.1, and any derivative must not use
+Google's reserved font names (see `fonts/TRADEMARKS.md`).
 
 ## Install
 
@@ -159,5 +158,5 @@ upstream `start_url`.
 
 ## License
 
-MIT for the plugin code. Google Sans Flex is not included and remains subject
-to Google's terms; do not redistribute the font.
+MIT for the plugin code. The bundled Google Sans Flex font is licensed under the
+SIL Open Font License 1.1 — see `fonts/OFL.txt` and `fonts/TRADEMARKS.md`.

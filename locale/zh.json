@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH 必备增强",
-    "description": "为 DeepSeek Harness Web UI 修复 PWA 冷启动，并接入 Google Sans Flex 文本字体。字体从本机读取，不随插件分发。"
+    "description": "为 DeepSeek Harness Web UI 修复 PWA 冷启动，并接入 OFL 授权的 Google Sans Flex 文本字体。字体随插件分发。"
   }
 }

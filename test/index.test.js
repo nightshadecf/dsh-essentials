@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test, { after } from 'node:test'
@@ -111,6 +111,12 @@ test('serves the local Google Sans Flex when configured', () => {
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
+})
+
+test('finds the bundled OFL font when no override is set', () => {
+  delete process.env[internals.FONT_ENV]
+  assert.equal(internals.findFontPath(), internals.BUNDLED_FONT)
+  assert.ok(existsSync(internals.BUNDLED_FONT))
 })
 
 test('buildManifest overrides entry points and keeps upstream metadata', () => {

@@ -23,6 +23,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** Manifest path served by the upstream frontend and intercepted here. */
 const MANIFEST_PATH = '/manifest.webmanifest'
@@ -30,6 +31,8 @@ const MANIFEST_PATH = '/manifest.webmanifest'
 const LAUNCH_PATH = '/launch.html'
 /** Same-origin path the client @font-face points at. */
 const FONT_PATH = '/fonts/GoogleSansFlex.ttf'
+/** The OFL-licensed font shipped in this package. */
+export const BUNDLED_FONT = fileURLToPath(new URL('./fonts/GoogleSansFlex.ttf', import.meta.url))
 /** Upstream manifest read at activation to keep name, icons, and colours in sync. */
 const MANIFEST_SPEC = '@deepseek-ai/dsh-web-frontend/dist/manifest.webmanifest'
 
@@ -161,13 +164,14 @@ function buildManifest(base = readManifest()) {
  *
  * `DSH_ESSENTIALS_FONT` takes precedence and is exclusive when set: a typo
  * there should fail closed instead of silently serving a different file. With
- * no override, the standard font directories are probed.
+ * no override, the bundled OFL font wins, then the standard font directories.
  *
  * @returns {string | undefined} absolute path to an existing font file
  */
 export function findFontPath() {
   const override = process.env[FONT_ENV]
   if (override) return existsSync(override) ? override : undefined
+  if (existsSync(BUNDLED_FONT)) return BUNDLED_FONT
   return FONT_CANDIDATES.find((candidate) => existsSync(candidate))
 }
 
@@ -247,6 +251,7 @@ export function apply(ctx) {
 
 /** Internals exposed for package tests; not part of the plugin contract. */
 export const internals = {
+  BUNDLED_FONT,
   FALLBACK_MANIFEST,
   FONT_CANDIDATES,
   FONT_ENV,

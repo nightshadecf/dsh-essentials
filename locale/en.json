@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "DSH essentials",
-    "description": "PWA cold-start authentication plus a Google Sans Flex text-font hook for the DeepSeek Harness Web UI. The font is read from the local machine and is not redistributed."
+    "description": "PWA cold-start authentication plus the OFL-licensed Google Sans Flex text font for the DeepSeek Harness Web UI. The font is bundled with the plugin."
   }
 }
