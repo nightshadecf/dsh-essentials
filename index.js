@@ -29,8 +29,15 @@ import { fileURLToPath } from 'node:url'
 const MANIFEST_PATH = '/manifest.webmanifest'
 /** Public bootstrap page used as the installed app's start URL. */
 const LAUNCH_PATH = '/launch.html'
+/** Host route the client version badge reads. */
+const VERSION_PATH = '/essentials/version'
 /** Same-origin path the client @font-face points at. */
 const FONT_PATH = '/fonts/GoogleSansFlex.ttf'
+/** Package metadata, served to the client badge so it shows the loaded build. */
+const PACKAGE = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+/** Plugin version, also shown in the client's top-left badge. */
+export const VERSION = typeof PACKAGE.version === 'string' ? PACKAGE.version : '0.0.0'
+
 /** The OFL-licensed font shipped in this package. */
 export const BUNDLED_FONT = fileURLToPath(new URL('./fonts/GoogleSansFlex.ttf', import.meta.url))
 /** Upstream manifest read at activation to keep name, icons, and colours in sync. */
@@ -229,6 +236,17 @@ export function apply(ctx) {
   ctx.effect(
     () => ctx.webServer.register({
       kind: 'exact',
+      path: VERSION_PATH,
+      handler: httpHandler(
+        'application/json; charset=utf-8',
+        Buffer.from(`${JSON.stringify({ name: 'dsh-essentials', version: VERSION })}\n`, 'utf8'),
+      ),
+    }),
+    'dsh-essentials: version endpoint',
+  )
+  ctx.effect(
+    () => ctx.webServer.register({
+      kind: 'exact',
       path: LAUNCH_PATH,
       handler: httpHandler('text/html; charset=utf-8', launchBody),
     }),
@@ -259,6 +277,8 @@ export const internals = {
   LAUNCH_HTML,
   LAUNCH_PATH,
   MANIFEST_PATH,
+  VERSION,
+  VERSION_PATH,
   buildManifest,
   findFontPath,
   readManifest,

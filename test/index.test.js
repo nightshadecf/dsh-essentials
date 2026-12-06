@@ -49,9 +49,18 @@ after(() => {
 
 test('registers exact manifest and launch routes', () => {
   const routes = mount()
-  assert.deepEqual([...routes.keys()].sort(), ['/launch.html', '/manifest.webmanifest'])
+  assert.deepEqual([...routes.keys()].sort(), ['/essentials/version', '/launch.html', '/manifest.webmanifest'])
   assert.equal(routes.get('/manifest.webmanifest').kind, 'exact')
   assert.equal(routes.get('/launch.html').kind, 'exact')
+})
+
+test('serves the plugin version for the client badge', () => {
+  const response = call(mount().get(internals.VERSION_PATH).handler)
+  assert.equal(response.status, 200)
+  assert.match(response.headers['content-type'], /^application\/json/)
+  const body = JSON.parse(response.body.toString('utf8'))
+  assert.equal(body.name, 'dsh-essentials')
+  assert.equal(body.version, internals.VERSION)
 })
 
 test('manifest points at the bootstrap and keeps install metadata', () => {

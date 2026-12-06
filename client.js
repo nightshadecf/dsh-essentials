@@ -22,6 +22,8 @@
 
 const STYLE_ID = 'dsh-essentials-font'
 const FONT_PATH = '/fonts/GoogleSansFlex.ttf'
+const VERSION_PATH = '/essentials/version'
+const BADGE_ID = 'dsh-essentials-version'
 /** Let the browser deliver its own online/state events before we inspect. */
 const RECONNECT_SETTLE_MS = 150
 
@@ -59,6 +61,49 @@ function installFont(ctx) {
     style.textContent = CSS
     document.head.append(style)
     return () => style.remove()
+  })
+}
+
+/** @param {import('@deepseek-ai/cordis').Context} ctx */
+function installVersionBadge(ctx) {
+  ctx.effect(() => {
+    const badge = document.createElement('div')
+    badge.id = BADGE_ID
+    badge.textContent = 'dsh-essentials'
+    badge.title = 'dsh-essentials client bundle'
+    Object.assign(badge.style, {
+      position: 'fixed',
+      left: '12px',
+      top: '40px',
+      zIndex: '2147483000',
+      font: '10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      padding: '2px 6px',
+      borderRadius: '6px',
+      color: '#fff',
+      background: 'rgba(15, 15, 20, 0.55)',
+      border: '1px solid rgba(255, 255, 255, 0.18)',
+      pointerEvents: 'none',
+      opacity: '0.85',
+      letterSpacing: '0.02em',
+      backdropFilter: 'blur(4px)',
+      whiteSpace: 'nowrap',
+    })
+    ;(document.body ?? document.documentElement).append(badge)
+
+    const controller = new AbortController()
+    fetch(VERSION_PATH, { cache: 'no-store', signal: controller.signal })
+      .then((response) => response.ok ? response.json() : undefined)
+      .then((body) => {
+        if (badge.isConnected && typeof body?.version === 'string') {
+          badge.textContent = `dsh-essentials ${body.version}`
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      controller.abort()
+      badge.remove()
+    }
   })
 }
 
@@ -141,6 +186,7 @@ window.__ModuleLoader__.load({
       inject: ['connection'],
       apply(ctx) {
         installFont(ctx)
+        installVersionBadge(ctx)
         installFocusReconnect(ctx)
       },
     }

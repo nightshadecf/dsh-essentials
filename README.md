@@ -8,6 +8,8 @@ Three small Web-profile essentials for DeepSeek Harness:
    the Web UI's text family, with a real variable-weight range.
 3. **Focus reconnect** — when a frozen tab/PWA is brought back, a disconnected
    gateway is reconnected immediately instead of waiting for the backoff timer.
+4. **Version badge** — a small top-left label showing the loaded client version,
+   plus `GET /essentials/version` for scripting and diagnostics.
 
 Nothing here changes DSH authentication, tokens, cookies, or the profile's
 session data.
@@ -100,6 +102,17 @@ the focus event), it calls `ctx.connection.reconnect()`. At most one forced
 retry is made per resume; it is a no-op while `connected` or `connecting`, so a
 running turn is never interrupted and DSH's own backoff still owns failures
 after that.
+
+## Version badge
+
+A small, pointer-transparent pill sits at the top-left, near the sidebar brand:
+`dsh-essentials <version>`. It is the quickest way to confirm the browser loaded
+the current client bundle — if it is missing or shows an old version, the page is
+still on a cached boot graph. The text comes from:
+
+```
+GET /essentials/version  ->  {"name":"dsh-essentials","version":"0.2.3"}
+```
 
 ## Install
 
