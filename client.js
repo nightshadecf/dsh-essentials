@@ -69,39 +69,70 @@ function installVersionBadge(ctx) {
   ctx.effect(() => {
     const badge = document.createElement('div')
     badge.id = BADGE_ID
-    badge.textContent = 'dsh-essentials'
-    badge.title = 'dsh-essentials client bundle'
+    badge.textContent = '…'
+    badge.title = 'dsh-essentials'
     Object.assign(badge.style, {
       position: 'fixed',
-      left: '12px',
-      top: '40px',
       zIndex: '2147483000',
-      font: '10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-      padding: '2px 6px',
-      borderRadius: '6px',
+      font: '8px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      padding: '1px 3px',
+      borderRadius: '4px',
       color: '#fff',
       background: 'rgba(15, 15, 20, 0.55)',
       border: '1px solid rgba(255, 255, 255, 0.18)',
       pointerEvents: 'none',
-      opacity: '0.85',
+      opacity: '0.75',
       letterSpacing: '0.02em',
-      backdropFilter: 'blur(4px)',
       whiteSpace: 'nowrap',
+      display: 'none',
     })
     ;(document.body ?? document.documentElement).append(badge)
+
+    let frame
+    const place = () => {
+      /* The sidebar renders the mark in `sidebar.brand.mark`; anchor the
+       * version to its bottom-right corner instead of guessing coordinates. */
+      const mark = document.querySelector('[data-slot="sidebar.brand.mark"]')
+      const rect = mark?.getBoundingClientRect()
+      if (rect === undefined || rect.width === 0 || rect.height === 0) {
+        badge.style.display = 'none'
+        return
+      }
+      badge.style.display = 'block'
+      badge.style.left = `${Math.round(rect.right - 2)}px`
+      badge.style.top = `${Math.round(rect.bottom - 8)}px`
+    }
+    const update = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(place)
+    }
+
+    window.addEventListener('resize', update)
+    const observer = new MutationObserver(update)
+    observer.observe(document.body ?? document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    })
+    update()
 
     const controller = new AbortController()
     fetch(VERSION_PATH, { cache: 'no-store', signal: controller.signal })
       .then((response) => response.ok ? response.json() : undefined)
       .then((body) => {
         if (badge.isConnected && typeof body?.version === 'string') {
-          badge.textContent = `dsh-essentials ${body.version}`
+          badge.textContent = body.version
+          badge.title = `dsh-essentials ${body.version}`
         }
       })
       .catch(() => {})
 
     return () => {
       controller.abort()
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener('resize', update)
       badge.remove()
     }
   })
