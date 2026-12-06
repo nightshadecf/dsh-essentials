@@ -22,10 +22,9 @@
 
 const STYLE_ID = 'dsh-essentials-font'
 const FONT_PATH = '/fonts/GoogleSansFlex.ttf'
-const VERSION_PATH = '/essentials/version'
 const BADGE_ID = 'dsh-essentials-version'
-/** Let the browser deliver its own online/state events before we inspect. */
-const RECONNECT_SETTLE_MS = 150
+/** Version of this client bundle; keep in sync with package.json. */
+const BUNDLE_VERSION = '1.0.0'
 
 const CSS = `
 @font-face {
@@ -69,8 +68,8 @@ function installVersionBadge(ctx) {
   ctx.effect(() => {
     const badge = document.createElement('div')
     badge.id = BADGE_ID
-    badge.textContent = '…'
-    badge.title = 'dsh-essentials'
+    badge.textContent = BUNDLE_VERSION
+    badge.title = `dsh-essentials ${BUNDLE_VERSION}`
     Object.assign(badge.style, {
       position: 'fixed',
       zIndex: '2147483000',
@@ -117,19 +116,7 @@ function installVersionBadge(ctx) {
     })
     update()
 
-    const controller = new AbortController()
-    fetch(VERSION_PATH, { cache: 'no-store', signal: controller.signal })
-      .then((response) => response.ok ? response.json() : undefined)
-      .then((body) => {
-        if (badge.isConnected && typeof body?.version === 'string') {
-          badge.textContent = body.version
-          badge.title = `dsh-essentials ${body.version}`
-        }
-      })
-      .catch(() => {})
-
     return () => {
-      controller.abort()
       cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('resize', update)

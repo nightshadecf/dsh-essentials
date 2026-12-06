@@ -106,14 +106,20 @@ after that.
 ## Version badge
 
 A small, pointer-transparent label is anchored to the bottom-right of the
-`sidebar.brand.mark` Harness icon; it is hidden while the sidebar is closed:
-`<version>`. It is the quickest way to confirm the browser loaded
-the current client bundle — if it is missing or shows an old version, the page is
-still on a cached boot graph. The text comes from:
+`sidebar.brand.mark` Harness icon; it is hidden while the sidebar is closed and
+shows only the version. The text is embedded in the client bundle
+(`BUNDLE_VERSION`, kept in sync with `package.json`), so it reflects the bundle
+the page actually loaded — if it is missing or old, the page is still on a
+cached boot graph.
+
+The Host also exposes:
 
 ```
 GET /essentials/version  ->  {"name":"dsh-essentials","version":"1.0.0"}
 ```
+
+That reports the Host module's version and naturally catches up after `dsh web`
+is restarted; the visible label does not depend on it.
 
 ## Install
 
