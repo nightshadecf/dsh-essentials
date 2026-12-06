@@ -93,11 +93,13 @@ unfrozen. The client half listens for:
 - `window.pageshow` (bfcache restore)
 - `window.online`
 
-After a 150 ms settle, it reads `ctx.connection.state`; if the state is
-`disconnected` it calls `ctx.connection.reconnect()`, which forces an immediate
-retry and corrects the common "tap the red pill after unlocking the tablet"
-case. It is a no-op while `connected` or `connecting`, so it never interrupts a
-running turn or duplicates DSH's own retry.
+The client checks at 150 ms, 750 ms, 2 s and 5 s after resume, and also
+subscribes to `ctx.connection.state` for 15 s: if the state becomes
+`disconnected` after focus (Android often delivers the socket close later than
+the focus event), it calls `ctx.connection.reconnect()`. At most one forced
+retry is made per resume; it is a no-op while `connected` or `connecting`, so a
+running turn is never interrupted and DSH's own backoff still owns failures
+after that.
 
 ## Install
 

@@ -68,29 +68,67 @@ function installFocusReconnect(ctx) {
   if (connection === undefined) return
   if (typeof connection.reconnect !== 'function') return
   if (typeof connection.state?.getSnapshot !== 'function') return
+  if (typeof connection.state?.subscribe !== 'function') return
 
   ctx.effect(() => {
-    let timer
+    const timers = new Set()
+    let resumeUntil = 0
+    let forced = false
 
-    const check = () => {
-      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return
-      clearTimeout(timer)
-      timer = setTimeout(() => {
-        /* Only a dead gateway is repaired. `connecting` already has its own
-         * retry, and `connected` must never be reset under a running turn. */
-        if (connection.state.getSnapshot() === 'disconnected') connection.reconnect()
-      }, RECONNECT_SETTLE_MS)
+    const clearTimers = () => {
+      for (const timer of timers) clearTimeout(timer)
+      timers.clear()
     }
 
+    /**
+     * Force at most one reconnect per resume. Android can deliver focus before
+     * the socket close event, so a single early check is not enough; delayed
+     * checks and the state subscription below catch the later transition.
+     */
+    const forceIfDown = () => {
+      if (forced) return
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return
+      if (connection.state.getSnapshot() !== 'disconnected') return
+      forced = true
+      console.info('[dsh-essentials] focus reconnect')
+      connection.reconnect()
+    }
+
+    const schedule = (ms) => {
+      const timer = setTimeout(() => {
+        timers.delete(timer)
+        forceIfDown()
+      }, ms)
+      timers.add(timer)
+    }
+
+    const onResume = () => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return
+      resumeUntil = Date.now() + 15_000
+      forced = false
+      clearTimers()
+      for (const ms of [150, 750, 2_000, 5_000]) schedule(ms)
+    }
+
+    const unsubscribe = connection.state.subscribe(() => {
+      if (forced || Date.now() > resumeUntil) return
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return
+      if (connection.state.getSnapshot() !== 'disconnected') return
+      clearTimers()
+      schedule(50)
+    })
+
     const events = [
-      [window, 'focus', check],
-      [window, 'pageshow', check],
-      [window, 'online', check],
-      [document, 'visibilitychange', check],
+      [window, 'focus', onResume],
+      [window, 'pageshow', onResume],
+      [window, 'online', onResume],
+      [document, 'visibilitychange', onResume],
     ]
     for (const [target, name, listener] of events) target.addEventListener(name, listener)
+
     return () => {
-      clearTimeout(timer)
+      unsubscribe()
+      clearTimers()
       for (const [target, name, listener] of events) target.removeEventListener(name, listener)
     }
   })
