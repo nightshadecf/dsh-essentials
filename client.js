@@ -72,9 +72,11 @@ function installVersionBadge(ctx) {
     badge.title = `dsh-essentials ${BUNDLE_VERSION}`
     Object.assign(badge.style, {
       position: 'fixed',
+      right: '8px',
+      bottom: '8px',
       zIndex: '2147483000',
       font: '9px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-      padding: '1px 3px',
+      padding: '2px 4px',
       borderRadius: '4px',
       color: '#fff',
       background: 'rgba(15, 15, 20, 0.55)',
@@ -83,55 +85,9 @@ function installVersionBadge(ctx) {
       opacity: '0.75',
       letterSpacing: '0.02em',
       whiteSpace: 'nowrap',
-      display: 'none',
     })
     ;(document.body ?? document.documentElement).append(badge)
-
-    let frame
-    const place = () => {
-      /* The sidebar mark carries a hashed CSS-module class (`…_brandMark`),
-       * not a slot attribute; accept either, and pick the visible instance. */
-      let rect
-      for (const mark of document.querySelectorAll(
-        '[data-slot="sidebar.brand.mark"], [class*="brandMark"]',
-      )) {
-        const candidate = mark.getBoundingClientRect()
-        if (candidate.width > 0 && candidate.height > 0) {
-          rect = candidate
-          break
-        }
-      }
-      badge.style.display = 'block'
-      if (rect === undefined) {
-        /* Sidebar hidden or not mounted yet: keep the version visible. */
-        badge.style.left = '12px'
-        badge.style.top = '40px'
-        return
-      }
-      badge.style.left = `${Math.round(rect.right - 2)}px`
-      badge.style.top = `${Math.round(rect.bottom - 9)}px`
-    }
-    const update = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(place)
-    }
-
-    window.addEventListener('resize', update)
-    const observer = new MutationObserver(update)
-    observer.observe(document.body ?? document.documentElement, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style'],
-    })
-    update()
-
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      window.removeEventListener('resize', update)
-      badge.remove()
-    }
+    return () => badge.remove()
   })
 }
 
